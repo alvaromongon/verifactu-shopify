@@ -78,6 +78,9 @@ src/VerifactuShopify/
   Storage/        almacenamiento de objetos (S3 y compatibles, Azure Blob) con escrituras condicionales; solo lo usa el cerrojo, y aún no desde el host
   Sync/           una pasada de la sincronización, su configuración y el cerrojo por emisor
   Program.cs      comandos de la línea de comandos
+build/
+  coverage.sh     puerta de cobertura de líneas
+  lowered-bar.py  guard de listón bajado (de la skill quality-baseline)
 docs/
   agents/         ciclo de las issues con agentes
   decisions/      decisiones de arquitectura (ADR)
@@ -420,6 +423,7 @@ El conector no es un servicio que atienda peticiones, sino una tarea periódica,
 
 | Comprobación | Local (`pre-push`) | CI |
 |---|:-:|:-:|
+| Listón no bajado: sin tests saltados o borrados, umbrales más laxos ni supresiones nuevas | ✅ | ✅ en cada PR |
 | Formato (`dotnet format --verify-no-changes`) | ✅ | ✅ |
 | Build con analizadores y avisos como errores | ✅ | ✅ |
 | Tests unitarios y de componente | ✅ | ✅ Linux, macOS y Windows |
@@ -430,9 +434,10 @@ El conector no es un servicio que atienda peticiones, sino una tarea periódica,
 | SLO de una pasada | | ✅ bajo demanda |
 
 - **Solo lo necesario**: los jobs de CI y CodeQL solo se ejecutan cuando cambian ficheros que les afectan ([`.github/path-filters.yml`](.github/path-filters.yml)). Un cambio solo de documentación los salta, y aun así los checks aparecen como correctos.
+- **Listón bajado**: el guard (`build/lowered-bar.py`) compara la rama con su base y falla si salta o borra tests, relaja un umbral de cobertura o de carga, o añade supresiones fuera de los tests (`#pragma warning disable`, `[SuppressMessage]`, `<NoWarn>`, `[ExcludeFromCodeCoverage]`). Si el propietario acepta que el listón se mueva (por ejemplo, una funcionalidad retirada con sus tests), un commit con el trailer `Lowered-bar: <motivo>` acepta los hallazgos: el check pasa y los lista. Solo lo añade el propietario; los agentes nunca lo ponen, así que un PR con ese trailer espera al propietario. Se ejecuta en todos los PR, también en los que solo tocan docs.
 - **Actualizaciones**: Dependabot propone las de paquetes NuGet y de GitHub Actions.
 - **`main` está protegida** por un ruleset ([definición](.github/rulesets/main.json)):
-  - Todo cambio entra por un PR, con los checks `Build & test`, `Tests (Windows)`, `Deployment shape` y `Analyze C#` en verde.
+  - Todo cambio entra por un PR, con los checks `Lowered bar`, `Build & test`, `Tests (Windows)`, `Deployment shape` y `Analyze C#` en verde.
   - `Tests (macOS)` se ejecuta en cada PR pero no es obligatorio. Los runners de macOS de GitHub a veces no tienen capacidad y el job no llega a empezar, y el despliegue es un contenedor Linux. El `pre-push` ya prueba en macOS cada push desde un Mac.
   - La rama tiene que estar al día con `main`, y los hilos de revisión, resueltos.
   - El historial es lineal, y no se admiten push forzados ni borrar la rama.
