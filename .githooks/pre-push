@@ -5,6 +5,9 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
+echo "pre-push: checking the quality bar was not lowered..."
+python3 build/lowered-bar.py --base origin/main
+
 echo "pre-push: checking format..."
 dotnet format --verify-no-changes
 
